@@ -1,0 +1,112 @@
+version: "3.8"
+
+# One command runs everything: docker compose up --build
+#
+# Startup order is enforced via healthchecks (not just depends_on's default
+# "wait for container start"), so Spring Boot doesn't try to connect to
+# Postgres before it's actually ready to accept connections, and the
+# frontend doesn't come up before Spring Boot is reachable.
+
+services:
+
+  # ============================================================
+  # Data stores
+  # ============================================================
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: rag-postgres
+    environment:
+      POSTGRES_DB: ragapp
+      POSTGRES_USER: raguser
+      POSTGRES_PASSWORD: ragpassword
+    ports:
+      # Host port 5433, not 5432 — avoids conflicting with a native Postgres
+      # install some machines already have running on the default port
+      # (this bit us earlier in this project's local dev setup).
+      - "5433:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U raguser -d ragapp"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: rag-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ============================================================
+  # Python RAG service (chunking, embeddings, retrieval, generation)
+  # ============================================================
+
+  rag-service:
+    build: ./rag-service
+    container_name: rag-service
+    environment:
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persists ChromaDB/BM25 data across restarts, so you don't have to
+      # re-ingest documents every time you run `docker compose up` again.
+      - rag_data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # No curl in the python:3.11-slim base image — Python itself is
+      # always available, so urllib does the health check instead.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s   # first startup downloads the embedding model — give it time
+
+  # ============================================================
+  # Spring Boot orchestrator (auth, RBAC, document management, query proxy)
+  # ============================================================
+
+  rag-orchestrator:
+    build: ./rag-orchestrator
+    container_name: rag-orchestrator
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/ragapp
+      DB_USERNAME: raguser
+      DB_PASSWORD: ragpassword
+      JWT_SECRET: ${JWT_SECRET}
+      RAG_SERVICE_URL: http://rag-service:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rag-service:
+        condition: service_healthy
+
+  # ============================================================
+  # React frontend
+  # ============================================================
+
+  rag-frontend:
+    build: ./rag-frontend
+    container_name: rag-frontend
+    ports:
+      # Mapped to 5173 (not nginx's default 80) so it matches the origin
+      # already allowed in Spring Boot's CORS config.
+      - "5173:80"
+    depends_on:
+      - rag-orchestrator
+
+volumes:
+  pg_data:
+  rag_data:

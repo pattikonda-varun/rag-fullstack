@@ -1,0 +1,57 @@
+
+server:
+
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: rag-orchestrator
+
+  datasource:
+
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/ragapp}
+    username: ${DB_USERNAME:raguser}
+    password: ${DB_PASSWORD:ragpassword}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  servlet:
+    multipart:
+
+      max-file-size: 25MB
+      max-request-size: 25MB
+
+
+app:
+  jwt:
+
+    secret: ${JWT_SECRET:this-is-a-local-dev-only-secret-key-replace-in-production-1234567890}
+    expiration-ms: 86400000   # 24 hours
+
+  rag-service:
+    base-url: ${RAG_SERVICE_URL:http://localhost:8000}
+
+  async:
+    core-pool-size: 2
+    max-pool-size: 5
+    queue-capacity: 25
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    com.varun.ragorchestrator: DEBUG
+    org.springframework.security: INFO

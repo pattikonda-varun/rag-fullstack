@@ -1,0 +1,17 @@
+[
+  {
+    "question": "How many days of paid time off do full-time employees get per year?",
+    "golden_answer": "Full-time employees get 20 days of paid time off per year.",
+    "expected_sources": ["pto_policy.md"]
+  },
+  {
+    "question": "What is the process for requesting a laptop replacement?",
+    "golden_answer": "Submit a ticket to IT support with your asset tag number and reason for replacement; approval typically takes 2 business days.",
+    "expected_sources": ["it_equipment_policy.md"]
+  },
+  {
+    "question": "What is the company's stance on remote work?",
+    "golden_answer": "Employees may work remotely up to 3 days per week with manager approval.",
+    "expected_sources": ["remote_work_policy.md"]
+  }
+]

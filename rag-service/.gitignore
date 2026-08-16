@@ -1,0 +1,17 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+.env
+
+# Runtime-generated data — created fresh by /ingest, never hand-authored,
+# so these don't belong in git. data/raw/ is DELIBERATELY NOT listed here:
+# it holds the actual source documents, and the Dockerfile's
+# "COPY data/raw/ ./data/raw/" step needs it to exist in the repo, or the
+# Render build fails with a missing-directory error (exactly what you hit).
+data/chroma/
+data/processed/
+data/bm25_index.pkl
+
+# Only relevant if quantization is revisited later
+models/

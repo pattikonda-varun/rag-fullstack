@@ -1,0 +1,25 @@
+# Root-level
+.env
+
+.idea/
+*.iml
+
+# Python (rag-service)
+rag-service/venv/
+rag-service/__pycache__/
+rag-service/**/__pycache__/
+rag-service/*.pyc
+rag-service/.env
+rag-service/data/chroma/
+rag-service/data/processed/
+rag-service/data/bm25_index.pkl
+
+# Java (rag-orchestrator)
+rag-orchestrator/target/
+rag-orchestrator/.idea/
+rag-orchestrator/*.iml
+
+# Node (rag-frontend)
+rag-frontend/node_modules/
+rag-frontend/dist/
+rag-frontend/.env
